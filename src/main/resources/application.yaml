@@ -10,6 +10,16 @@ spring:
     name: stockflow
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
+  ai:
+    model:
+      # 기본 앱은 AI 자격 증명 없이 기동하며, spike 프로필이 필요한 채팅 모델만 다시 켠다.
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
   servlet:
     multipart:
       max-file-size: 10MB      # 파일 하나의 최대 크기

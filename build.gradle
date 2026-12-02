@@ -19,6 +19,9 @@ repositories {
 }
 
 dependencies {
+    // BOM으로 Spring AI 모듈 버전을 맞추고, 스타터로 OpenAI 호환 채팅 모델의 자동 설정을 추가한다.
+    implementation platform('org.springframework.ai:spring-ai-bom:2.0.3')
+    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 	implementation 'org.springframework.security:spring-security-crypto'
 	implementation 'org.apache.commons:commons-lang3'
 	implementation 'org.springframework.boot:spring-boot-h2console'
@@ -40,4 +43,20 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+springBoot {
+	// 기본 앱과 검증용 앱에 각각 main이 있으므로 bootRun과 bootJar의 기본 진입점을 지정한다.
+	mainClass = 'com.stockflow.stockflow.StockflowApplication'
+}
+
+// 검증용 앱은 별도 Gradle 작업에서 Java 21과 spike 프로필로 실행한다.
+tasks.register('recommendationSpike', JavaExec) {
+	group = 'application'
+	description = 'Runs the Spring AI recommendation spike twice with the fixed input.'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.stockflow.stockflow.springAi.DemoApplication'
+	javaLauncher = javaToolchains.launcherFor(java.toolchain)
+	systemProperty 'spring.devtools.restart.enabled', 'false'
+	args '--spring.profiles.active=spike'
 }
