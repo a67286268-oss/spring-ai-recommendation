@@ -1,0 +1,38 @@
+name: Create Daily Report
+
+on:
+  schedule:
+    - cron: '0 17 * * 1-5'
+      timezone: 'Asia/Seoul'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview the report without calling GitHub'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  discussions: write
+
+concurrency:
+  group: create-daily-report
+  cancel-in-progress: false
+
+jobs:
+  daily-report:
+    if: github.repository == 'heebaek200/stockflow' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.dry_run))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Preview daily report
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: python3 .github/scripts/create-daily-report.py
+      - name: Publish daily report
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/create-daily-report.py --publish
