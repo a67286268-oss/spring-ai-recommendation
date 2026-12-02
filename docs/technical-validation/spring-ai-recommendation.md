@@ -9,7 +9,7 @@
 
 | 항목               | 설정 또는 기록                                                                                                                                                                                                                                                   |
 |--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 샘플 위치 | [spring-ai-recommendation 검증 브랜치](https://github.com/a67286268-oss/spring-ai-recommendation/tree/feat/9-spring-ai-recommendation) |
+| 샘플 위치          | 현재 `spring-ai-spike` 체크아웃의 `feat/9-spring-ai-recommendation` 브랜치. 문서의 [별도 샘플 저장소](https://github.com/a67286268-oss/spring-ai-recommendation)에는 이번 변경을 푸시하지 않았다.                                                                |
 | Spring Boot · Java | Spring Boot `4.1.1`, Java `21`                                                                                                                                                                                                                                   |
 | Spring AI          | BOM `org.springframework.ai:spring-ai-bom:2.0.3`, 모델 스타터 `org.springframework.ai:spring-ai-starter-model-openai`                                                                                                                                            |
 | 웹 · 테스트 의존성 | `spring-boot-starter-webmvc`, `spring-boot-starter-webmvc-test` 등 기존 프로젝트 의존성을 사용한다. 샘플은 CLI로 실행하고 테스트 대역은 JDK의 `HttpServer`를 사용한다.                                                                                           |
@@ -74,7 +74,7 @@
 
 ## 실행 및 재현 절차
 
-샘플 저장소의 `feat/9-spring-ai-recommendation` 브랜치를 받아 `gradlew.bat`가 있는 폴더에서 아래 명령을 실행한다. JDK 21 설치 경로를 `JAVA_HOME`으로 지정한다. 첫 실행에서 Gradle Wrapper와 의존성을 내려받으려면 네트워크 연결이 필요하다.
+아래 명령은 샘플 소스와 `gradlew.bat`가 있는 `spring-ai-spike` 폴더에서 실행한다. 현재 검증한 소스는 로컬 작업 트리에 있다. 다른 PC에서 재현하려면 이 샘플 소스를 받은 뒤 JDK 21을 설치하고, 설치 경로를 `JAVA_HOME`으로 지정한다. 첫 실행에서 Gradle Wrapper와 의존성을 내려받으려면 네트워크 연결이 필요하다.
 
 ### 1. Spring에서 실제 Gemini로 두 번 호출
 
