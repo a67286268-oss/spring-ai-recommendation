@@ -9,13 +9,13 @@
 
 | 항목               | 설정 또는 기록                                                                                                                                                                                                                                                   |
 |--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 샘플 위치          | 현재 `spring-ai-spike` 체크아웃의 `feat/9-spring-ai-recommendation` 브랜치. 문서의 [별도 샘플 저장소](https://github.com/a67286268-oss/spring-ai-recommendation)에는 이번 변경을 푸시하지 않았다.                                                                |
+| 샘플 위치          | [별도 샘플 저장소의 `codex/spring-ai-spike-repro` 브랜치](https://github.com/a67286268-oss/spring-ai-recommendation/tree/codex/spring-ai-spike-repro). 실행 코드, 프로필 설정, 테스트가 같은 브랜치에 있다. |
 | Spring Boot · Java | Spring Boot `4.1.1`, Java `21`                                                                                                                                                                                                                                   |
 | Spring AI          | BOM `org.springframework.ai:spring-ai-bom:2.0.3`, 모델 스타터 `org.springframework.ai:spring-ai-starter-model-openai`                                                                                                                                            |
 | 웹 · 테스트 의존성 | `spring-boot-starter-webmvc`, `spring-boot-starter-webmvc-test` 등 기존 프로젝트 의존성을 사용한다. 샘플은 CLI로 실행하고 테스트 대역은 JDK의 `HttpServer`를 사용한다.                                                                                           |
-| 모델 설정          | `spike` 프로필에서 Gemini의 OpenAI 호환 API와 `gemini-3.5-flash-lite`를 사용한다. 설정 키는 `spring.ai.openai.base-url`, `spring.ai.openai.chat.model`이다. 채팅 생성 옵션은 스타터 기본값을 사용한다.                                                           |
-| 타임아웃           | `spring.ai.openai.timeout=15s`는 OpenAI Java SDK의 HTTP 요청 전체 한도다. 요청 전체에는 연결·쓰기·응답 수신이 포함된다. 별도의 연결 한도는 SDK 기본값 60초이며, 읽기·쓰기 한도는 전체 요청 한도 값을 따른다. 로컬 지연 테스트에서는 요청 한도를 `2s`로 덮어쓴다. |
-| 재시도             | `spring.ai.openai.max-retries=0`으로 호출당 HTTP 요청을 한 번 보내고, 재시도로 인한 대기 시간을 추가하지 않는다.                                                                                                                                                 |
+| 모델 설정          | 기본 `application.yaml`의 `spring.ai.model.chat=none`을 [`application-spike.yaml`](../../src/main/resources/application-spike.yaml)에서 `openai`로 덮어써 `ChatModel`을 활성화한다. `recommendationSpike`는 `spike` 프로필을 활성화한다. 이 프로필은 `spring.ai.openai.base-url`과 `spring.ai.openai.chat.model`로 Gemini 호환 API의 `gemini-3.5-flash-lite`를 지정한다. |
+| 타임아웃           | `spike` 프로필에 OpenAI Java SDK의 HTTP 요청 타임아웃인 `spring.ai.openai.timeout=15s`를 설정한다. 로컬 모의 서버 테스트는 이 값을 `2s`로 덮어쓰고, 타임아웃 시나리오에서 서버 응답을 5초 지연한다. |
+| 재시도             | `spike` 프로필의 `spring.ai.openai.max-retries=0`으로 SDK 자동 재시도를 끈다. 로컬 테스트에서는 프로필 값을 그대로 사용하며 각 실패 시나리오에서 모의 서버가 받은 HTTP 요청이 한 건인지 확인한다. |
 | 자격 증명          | `SPRING_AI_OPENAI_APIKEY`를 실행 프로세스의 환경 변수로 제공한다.                                                                                                                                                                                                |
 | 검증 환경          | 2026년 12월 2일 16:53~17:38(KST), Windows 빌드 26200, Amazon Corretto `21.0.12.1`, Gradle Wrapper `9.9.2`                                                                                                                                                        |
 
@@ -74,7 +74,14 @@
 
 ## 실행 및 재현 절차
 
-아래 명령은 샘플 소스와 `gradlew.bat`가 있는 `spring-ai-spike` 폴더에서 실행한다. 현재 검증한 소스는 로컬 작업 트리에 있다. 다른 PC에서 재현하려면 이 샘플 소스를 받은 뒤 JDK 21을 설치하고, 설치 경로를 `JAVA_HOME`으로 지정한다. 첫 실행에서 Gradle Wrapper와 의존성을 내려받으려면 네트워크 연결이 필요하다.
+샘플을 새로 받는 경우 다음 명령으로 검증 브랜치를 체크아웃한다.
+
+```powershell
+git clone --branch codex/spring-ai-spike-repro https://github.com/a67286268-oss/spring-ai-recommendation.git
+Set-Location spring-ai-recommendation
+```
+
+이후 명령은 `gradlew.bat`가 있는 저장소 루트에서 실행한다. JDK 21을 설치하고 설치 경로를 `JAVA_HOME`으로 지정한다. 첫 실행에서 Gradle Wrapper와 의존성을 내려받으려면 네트워크 연결이 필요하다.
 
 ### 1. Spring에서 실제 Gemini로 두 번 호출
 
@@ -94,8 +101,6 @@ if ([string]::IsNullOrWhiteSpace($env:SPRING_AI_OPENAI_APIKEY)) {
         '', (Read-Host 'Gemini API 키 입력' -AsSecureString)
     ).Password.Trim()
 }
-$env:SPRING_AI_OPENAI_BASEURL = 'https://generativelanguage.googleapis.com/v1beta/openai'
-$env:SPRING_AI_OPENAI_CHAT_MODEL = 'gemini-3.5-flash-lite'
 .\gradlew.bat --console=plain recommendationSpike
 ```
 
@@ -155,6 +160,8 @@ Gradle 실행 진입점에서도 로컬 모의 서버를 향해 두 번 호출�
 2026년 12월 2일 17:45(KST) 최종 점검에서 문서의 로컬 테스트 명령을 다시 실행했다. 테스트 4건과 `bootJar`가 통과했고, 문서의 입력·정상·실패 JSON 예시 세 개도 정상적으로 파싱됐다.
 
 기본 `local` 환경에서 기존 `StockflowApplicationTests.contextLoads`는 빈 `db/data.sql`을 읽다가 실패했다. 시드 데이터를 넣을 테이블이 아직 없어 초기화 스크립트에 `SELECT 1;`을 추가했다. 2026년 12월 2일 17:46(KST)에 로컬 H2에서 전체 테스트 5건과 `bootJar`가 통과했다.
+
+2026년 12월 3일 리뷰 확인에서 전체 테스트 5건과 `bootJar`가 다시 통과했다. `spike` 프로필을 사용한 모의 테스트에서 2초로 덮어쓴 타임아웃은 2,005ms에 기본 설명을 반환했다. 타임아웃, HTTP 503, 공백 응답에서 모의 서버가 받은 요청은 각각 한 건이었다. 실제 Gemini 호출 결과는 위 12월 2일 실행 기록이다.
 
 ## 본 서비스 적용안과 남은 제약
 
